@@ -917,14 +917,15 @@ IPv4 routers can **fragment** a too-big packet into pieces, but that's slow and 
 It's elegant, and it has one fatal dependency: **that ICMP message has to get back.** If a firewall somewhere blocks ICMP, the sender never learns, keeps sending big packets, and they vanish. Small packets (pings, SSH keystrokes, the start of a handshake) get through; big ones (file data, certificates) don't. That's a **PMTUD black hole**, and it's exactly the symptom from the top of this section.
 
 #### Finding the Real MTU
-`ping` with DF set and a chosen size tells you what fits. The payload size is the MTU minus 28 (20 IP + 8 ICMP header bytes):
+`ping` with DF set and a chosen size tells you what fits. Subtract the IP + ICMP header size: **28 bytes** for IPv4 (20 + 8) or **48 bytes** for IPv6 (40 + 8). Pass `-4` when testing 1472 bytes—otherwise on a dual-stack network `ping` may pick IPv6, turning 1472 into a 1520-byte packet that fails even on a normal 1500-MTU link:
 ```bash
-ping -c 2 -M do -s 1472 example.com     # 1472 + 28 = 1500: does a full packet fit?
-ping -c 2 -M do -s 1392 example.com     # 1420 total: does a VPN-sized one fit?
+ping -4 -c 2 -M do -s 1472 example.com  # IPv4: 1472 + 28 = 1500 (full Ethernet packet)
+ping -6 -c 2 -M do -s 1452 example.com  # IPv6: 1452 + 48 = 1500
+ping -4 -c 2 -M do -s 1392 example.com  # IPv4: 1392 + 28 = 1420 (WireGuard-sized)
 ip link show wg0 | grep -o 'mtu [0-9]*' # An interface's configured MTU
 tracepath -n example.com                # Reports the path MTU hop by hop
 ```
-If `-s 1472` says `message too long` or simply gets no reply while smaller sizes work, the path MTU is below 1500. (On macOS use `ping -D -s 1472`; on Windows `ping -f -l 1472`.)
+If `-4 -s 1472` says `message too long` or simply gets no reply while smaller sizes work, the path MTU is below 1500. (On macOS use `ping -D -s 1472` for IPv4; on Windows `ping -4 -f -l 1472`.)
 
 #### Fixes
 - **Allow the ICMP** that PMTUD needs (Section 15). This is the real fix.
@@ -939,7 +940,7 @@ If `-s 1472` says `message too long` or simply gets no reply while smaller sizes
   }
   ```
 
-> **Try It Yourself (5 mins):** Find your path MTU to a public site by bisection: start at `ping -M do -s 1472` and drop by 8 until it works. Then run `tracepath -n example.com` and compare. If you have a VPN, try again with it connected; you'll see the tunnel overhead eat into the size.
+> **Try It Yourself (5 mins):** Find your IPv4 path MTU to a public site by bisection: start at `ping -4 -M do -s 1472` (or `ping -6 -M do -s 1452` for IPv6) and drop by 8 until it works. Then run `tracepath -n example.com` and compare. If you have a VPN, try again with it connected; you'll see the tunnel overhead eat into the size.
 
 ---
 
@@ -1909,7 +1910,7 @@ Grouped by job. The section number tells you where the full story lives.
 | Basic reachability | `ping -c 4 <ip>` | Try by IP before name (35) |
 | Path and per-hop loss | `mtr -n -rwc 50 <host>` | Only loss to the end matters (15) |
 | Firewall-friendly trace | `sudo traceroute -T -p 443 <host>` | (15) |
-| Path MTU | `ping -M do -s 1472 <host>` / `tracepath` | 1472 + 28 = 1500 (16) |
+| Path MTU | `ping -4 -M do -s 1472 <host>` / `tracepath` | IPv4: 1472+28=1500; IPv6: `-6 -s 1452` (16) |
 
 ### Ports, Sockets and Apps
 | Task | Command | Notes |
