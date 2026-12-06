@@ -1661,10 +1661,11 @@ Plug a laptop into a VLAN 30 port with a static address `10.10.30.50/24`, gatewa
 
 **The goal:** each VLAN hands out addresses automatically, and every device can resolve `nas.home.arpa`.
 
-**dnsmasq** is a small DHCP-plus-DNS server. Install it (`sudo apt install dnsmasq`) and create `/etc/dnsmasq.d/office.conf`:
+**dnsmasq** is a small DHCP-plus-DNS server. Install it (`sudo apt install dnsmasq` — it may warn that port 53 is already in use by `systemd-resolved` until you add the config below and restart it) and create `/etc/dnsmasq.d/office.conf`:
 ```ini
-# Listen only on the inside interfaces (also avoids clashing with systemd-resolved)
+# Listen only on the inside interfaces (explicitly exclude lo so it won't clash with systemd-resolved)
 interface=vlan10,vlan20,vlan30,vlan40,wg0
+except-interface=lo
 bind-dynamic
 # Upstream DNS, and don't forward private or dotless names
 no-resolv
@@ -1672,20 +1673,24 @@ server=1.1.1.1
 server=9.9.9.9
 domain-needed
 bogus-priv
-# Local domain
+# Local domain (skip gw1's /etc/hosts so Ubuntu's 127.0.1.1 entry isn't served to clients)
+no-hosts
 domain=home.arpa
 local=/home.arpa/
-expand-hosts
+# Static DNS records (always resolve, even before a host requests a DHCP lease)
+host-record=gw1.home.arpa,10.10.10.1
+host-record=nas.home.arpa,10.10.20.10
+host-record=ha.home.arpa,10.10.20.11
 # One pool per VLAN (dnsmasq picks the pool by the interface the request arrives on)
 dhcp-range=set:trusted,10.10.10.100,10.10.10.199,12h
 dhcp-range=set:servers,10.10.20.100,10.10.20.149,24h
 dhcp-range=set:iot,10.10.30.100,10.10.30.199,24h
 dhcp-range=set:guest,10.10.40.100,10.10.40.250,2h
-# Reservations: MAC, hostname, address
+# DHCP reservations: MAC, hostname, address
 dhcp-host=52:54:00:aa:bb:10,nas,10.10.20.10
 dhcp-host=52:54:00:aa:bb:11,ha,10.10.20.11
 ```
-dnsmasq automatically tells each client that the router and DNS server are the `gw1` address on its own VLAN. Short guest leases recycle addresses quickly.
+dnsmasq automatically tells each client that the router and DNS server are the `gw1` address on its own VLAN. Using `host-record` alongside `dhcp-host` ensures `nas.home.arpa` and `gw1.home.arpa` resolve immediately even when a device has no active lease. Short guest leases recycle addresses quickly.
 
 ```bash
 sudo dnsmasq --test && sudo systemctl restart dnsmasq
