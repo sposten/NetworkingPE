@@ -130,12 +130,12 @@ In casual speech, "packet" means any of them. That's fine. Just know the precise
 #### Using the Map
 The layer model is a checklist. When something breaks, ask from the bottom up: link? address and route? port? app? (Section 35 attaches commands to each question.) It also tells you what each box cares about: a **switch** reads L2 MAC addresses, a **router** reads L3 IP addresses, a **firewall** usually reads L3 and L4, and a **load balancer** works at L4 (ports) or L7 (HTTP paths and headers).
 
-> **Try It Yourself (3 mins):** Watch encapsulation happen. Run this, then load any `http://` page (not https) such as `http://example.com` in another terminal with `curl`:
+> **Try It Yourself (3 mins):** Watch encapsulation happen. Replace `enp3s0` with your active interface from `ip -br link`, run `tcpdump`, and load any `http://` page (not https) such as `http://example.com` in another terminal with `curl`:
 > ```bash
-> sudo tcpdump -i any -nn -e -c 5 port 80
+> sudo tcpdump -i enp3s0 -nn -e -c 5 port 80
 > curl -s http://example.com > /dev/null
 > ```
-> Each line `tcpdump` prints shows the MAC addresses (L2), IP addresses (L3) and ports (L4) of one frame. You're looking at all the boxes at once.
+> Each line `tcpdump` prints shows the source and destination MAC addresses (L2), IP addresses (L3) and ports (L4) of one frame. (Capture on a specific interface rather than `-i any`: Linux's `any` pseudo-interface uses a "cooked" header that omits the destination MAC.)
 
 ---
 
@@ -304,7 +304,7 @@ ip -s link show enp3s0          # Look for nonzero "errors" or "dropped"
 ```
 Rising error counters usually mean a bad cable, a bad port, or a dying transceiver. Swap the cable first; it's the cheapest fix in all of networking.
 
-> **Try It Yourself (3 mins):** List your interfaces with `ip -br link` and note each MAC. Is your Wi-Fi MAC randomized? Then capture a few frames with their L2 headers: `sudo tcpdump -i any -e -nn -c 10`. The `-e` flag prints the source and destination MACs and the EtherType for every frame.
+> **Try It Yourself (3 mins):** List your interfaces with `ip -br link` and note each MAC. Is your Wi-Fi MAC randomized? Then capture a few frames on your active interface (replace `enp3s0` with yours) with their L2 headers: `sudo tcpdump -i enp3s0 -e -nn -c 10`. The `-e` flag prints the source and destination MACs and the EtherType for every frame (using `-i any` would hide the destination MAC because Linux substitutes a cooked pseudo-header).
 
 ---
 
