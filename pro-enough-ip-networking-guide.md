@@ -1101,6 +1101,8 @@ table ip nat {
   }
 }
 ```
+Note that DNAT happens *before* the `forward` firewall hook: on a default-deny router (like the one in Section 32), you also need a `forward` rule allowing traffic to the *translated* destination (`iifname "enp1s0" ip daddr 10.10.20.10 tcp dport 443 accept`), or the forwarded packets will silently drop.
+
 Forwarding a port exposes that service to the whole internet, and automated scanners will find it within hours. Forward only what you must, keep it patched, and prefer a VPN (Section 26) or a reverse tunnel (Section 27) for personal access. Also turn off **UPnP** on your router unless you need it: it lets any device on your network open ports for itself.
 
 > [!NOTE]
