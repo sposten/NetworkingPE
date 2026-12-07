@@ -1742,10 +1742,11 @@ table inet filter {
     type filter hook forward priority filter; policy drop;
     ct state established,related accept
     ct state invalid drop
-    iifname { "vlan10", "wg0" } oifname != "vlan40" accept   # Trusted, VPN: not guest
-    iifname "vlan30" ip daddr 10.10.20.11 tcp dport 1883 accept      # IoT -> automation MQTT only
-    iifname { "vlan20", "vlan30", "vlan40" } oifname $WAN accept     # Everyone else: internet only
-    log prefix "fwd-drop: " limit rate 10/minute drop
+    iifname { "vlan10", "wg0" } oifname { $WAN, "vlan10", "vlan20", "vlan30", "wg0" } accept  # Trusted, VPN: explicit allow (not guest or future VLANs)
+    iifname "vlan30" oifname "vlan20" ip daddr 10.10.20.11 tcp dport 1883 accept              # IoT -> automation MQTT only
+    iifname { "vlan20", "vlan30", "vlan40" } oifname $WAN accept                              # Everyone else: internet only
+    limit rate 10/minute log prefix "fwd-drop: "
+    drop
   }
 }
 
