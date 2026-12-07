@@ -1453,7 +1453,7 @@ In practice, split tunneling is just **routes**: the VPN client installs routes 
 Generate keys on each machine (never share private keys):
 ```bash
 sudo apt install wireguard
-umask 077; wg genkey | tee privatekey | wg pubkey > publickey
+(umask 077; wg genkey | tee privatekey | wg pubkey > publickey)
 ```
 On the server (`gw1`, public address `203.0.113.10`), `/etc/wireguard/wg0.conf`:
 ```ini
@@ -1481,10 +1481,12 @@ AllowedIPs = 10.10.0.0/16
 PersistentKeepalive = 25
 ```
 ```bash
+sudo chmod 600 /etc/wireguard/wg0.conf     # Protect the embedded PrivateKey
 sudo wg-quick up wg0                       # Bring it up (wg-quick also adds routes and DNS)
 sudo systemctl enable --now wg-quick@wg0   # Or as a service, at boot
 sudo wg show                               # Peers, endpoints, latest handshake, bytes
 ```
+*(On Ubuntu/Debian clients using `DNS =`, if `wg-quick up` fails with `resolvconf: command not found`, install `sudo apt install systemd-resolvconf` or `openresolv`.)*
 `AllowedIPs = 10.10.0.0/16` makes this a **split tunnel**: only lab traffic goes through it. Change it to `0.0.0.0/0, ::/0` for a full tunnel (and the server must then NAT that traffic out). `PersistentKeepalive = 25` sends a tiny packet every 25 seconds so NAT mappings (Section 19) on the client's side stay open.
 
 If there's no handshake: check the server's firewall allows UDP 51820, the endpoint address and port, and that each side has the *other's* public key. `sudo tcpdump -ni any udp port 51820` on the server shows whether packets arrive at all.
