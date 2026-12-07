@@ -357,6 +357,18 @@
     .callout.try { background: #fffbeb; border-color: #d97706; }
     .quote { margin: 1rem 0; padding: 0.4rem 1rem; border-left: 4px solid var(--border); color: var(--muted); }
 
+    /* Math (MathJax SVG) and figures */
+    .math-display { overflow-x: auto; margin: 1rem 0; text-align: center; }
+    .math-display mjx-container[display="true"] { margin: 0.4em 0 !important; }
+    mjx-container svg { overflow: visible; }
+    figure { margin: 1.2rem 0; text-align: center; }
+    img { max-width: 100%; height: auto; }
+    figcaption, .figcap { color: var(--muted); font-size: 0.88rem; margin-top: 0.4rem; }
+    @media print {
+      .math-display { overflow: visible; page-break-inside: avoid; }
+      img { max-height: 7.5in; page-break-inside: avoid; }
+    }
+
 </style>
 </head>
 <body>
@@ -432,32 +444,7 @@
 <li><a href="#firewalls-vpns-and-tunnels">Firewalls, VPNs and Tunnels</a></li>
 </ul>
 </li>
-<li><a href="#appendix-b-the-pro-enough-glossary">Appendix B: The "Pro Enough" Glossary</a><ul>
-<li><a href="#a">A</a></li>
-<li><a href="#b">B</a></li>
-<li><a href="#c">C</a></li>
-<li><a href="#d">D</a></li>
-<li><a href="#e">E</a></li>
-<li><a href="#f">F</a></li>
-<li><a href="#g">G</a></li>
-<li><a href="#h">H</a></li>
-<li><a href="#i">I</a></li>
-<li><a href="#j">J</a></li>
-<li><a href="#k">K</a></li>
-<li><a href="#l">L</a></li>
-<li><a href="#m">M</a></li>
-<li><a href="#n">N</a></li>
-<li><a href="#o">O</a></li>
-<li><a href="#p">P</a></li>
-<li><a href="#q">Q</a></li>
-<li><a href="#r">R</a></li>
-<li><a href="#s">S</a></li>
-<li><a href="#t">T</a></li>
-<li><a href="#u">U</a></li>
-<li><a href="#v">V</a></li>
-<li><a href="#w">W</a></li>
-<li><a href="#z">Z</a></li>
-</ul>
+<li><a href="#appendix-b-the-pro-enough-glossary">Appendix B: The "Pro Enough" Glossary</a>
 </li>
 <li><a href="#appendix-c-where-to-learn-more">Appendix C: Where to Learn More</a><ul>
 <li><a href="#books">Books</a></li>
@@ -639,11 +626,11 @@ curl -4 -s https://ifconfig.co
 <h4 id="using-the-map">Using the Map</h4>
 <p>The layer model is a checklist. When something breaks, ask from the bottom up: link? address and route? port? app? (Section 35 attaches commands to each question.) It also tells you what each box cares about: a <strong>switch</strong> reads L2 MAC addresses, a <strong>router</strong> reads L3 IP addresses, a <strong>firewall</strong> usually reads L3 and L4, and a <strong>load balancer</strong> works at L4 (ports) or L7 (HTTP paths and headers).</p>
 <div class="callout try">
-<p><strong>Try It Yourself (3 mins):</strong> Watch encapsulation happen. Run this, then load any <code>http://</code> page (not https) such as <code>http://example.com</code> in another terminal with <code>curl</code>:</p>
-<pre><code class="language-bash">sudo tcpdump -i any -nn -e -c 5 port 80
+<p><strong>Try It Yourself (3 mins):</strong> Watch encapsulation happen. Replace <code>enp3s0</code> with your active interface from <code>ip -br link</code>, run <code>tcpdump</code>, and load any <code>http://</code> page (not https) such as <code>http://example.com</code> in another terminal with <code>curl</code>:</p>
+<pre><code class="language-bash">sudo tcpdump -i enp3s0 -nn -e -c 5 port 80
 curl -s http://example.com &gt; /dev/null
 </code></pre>
-<p>Each line <code>tcpdump</code> prints shows the MAC addresses (L2), IP addresses (L3) and ports (L4) of one frame. You're looking at all the boxes at once.</p>
+<p>Each line <code>tcpdump</code> prints shows the source and destination MAC addresses (L2), IP addresses (L3) and ports (L4) of one frame. (Capture on a specific interface rather than <code>-i any</code>: Linux's <code>any</code> pseudo-interface uses a "cooked" header that omits the destination MAC.)</p>
 </div>
 <hr>
 <h3 id="4-your-lab-bench-and-the-rules-of-the-road">4. Your Lab Bench and the Rules of the Road</h3>
@@ -866,7 +853,7 @@ ip -s link show enp3s0          # Look for nonzero "errors" or "dropped"
 </code></pre>
 <p>Rising error counters usually mean a bad cable, a bad port, or a dying transceiver. Swap the cable first; it's the cheapest fix in all of networking.</p>
 <div class="callout try">
-<p><strong>Try It Yourself (3 mins):</strong> List your interfaces with <code>ip -br link</code> and note each MAC. Is your Wi-Fi MAC randomized? Then capture a few frames with their L2 headers: <code>sudo tcpdump -i any -e -nn -c 10</code>. The <code>-e</code> flag prints the source and destination MACs and the EtherType for every frame.</p>
+<p><strong>Try It Yourself (3 mins):</strong> List your interfaces with <code>ip -br link</code> and note each MAC. Is your Wi-Fi MAC randomized? Then capture a few frames on your active interface (replace <code>enp3s0</code> with yours) with their L2 headers: <code>sudo tcpdump -i enp3s0 -e -nn -c 10</code>. The <code>-e</code> flag prints the source and destination MACs and the EtherType for every frame (using <code>-i any</code> would hide the destination MAC because Linux substitutes a cooked pseudo-header).</p>
 </div>
 <hr>
 <h3 id="7-switches-mac-tables-broadcast-domains-and-stp-in-brief">7. Switches, MAC Tables, Broadcast Domains (and STP in Brief)</h3>
@@ -957,11 +944,11 @@ sudo ip neigh flush dev enp3s0         # Clear the cache to force fresh lookups
 <div class="callout try">
 <p><strong>Try It Yourself (3 mins):</strong> Using the three-host bridge lab from Section 7, flush <code>h1</code>'s cache, watch the ARP exchange, then look at the cache:</p>
 <pre><code class="language-bash">sudo ip -n h1 neigh flush all
-sudo ip netns exec h3 tcpdump -i h3-eth -nn -e arp &amp;
+sudo ip netns exec h3 tcpdump -i h3-eth -nn -e -c 2 arp &amp;
 sleep 1
 sudo ip netns exec h1 ping -c 1 10.99.1.3
+wait
 sudo ip -n h1 neigh
-sudo kill %1
 </code></pre>
 <p>You'll see the broadcast request (destination <code>ff:ff:ff:ff:ff:ff</code>) and the unicast reply.</p>
 </div>
@@ -1577,9 +1564,11 @@ sudo ip -n left   addr add 10.1.1.10/24 dev l0
 sudo ip -n router addr add 10.1.1.1/24  dev r0
 sudo ip -n router addr add 10.2.2.1/24  dev r1
 sudo ip -n right  addr add 10.2.2.10/24 dev x0
-for p in "left l0" "router r0" "router r1" "right x0"; do set -- $p; sudo ip -n $1 link set $2 up; done
+sudo ip -n left   link set l0 up; sudo ip -n router link set r0 up
+sudo ip -n router link set r1 up; sudo ip -n right  link set x0 up
 sudo ip -n left  route add default via 10.1.1.1
 sudo ip -n right route add default via 10.2.2.1
+sudo ip netns exec router sysctl -w net.ipv4.ip_forward=0   # Ensure off (new namespaces inherit host's setting, e.g. from Docker)
 sudo ip netns exec left ping -c 2 10.2.2.10        # Fails: forwarding is off
 sudo ip netns exec router sysctl -w net.ipv4.ip_forward=1
 sudo ip netns exec left ping -c 2 10.2.2.10        # Works
@@ -1700,13 +1689,14 @@ mtr -n -rwc 100 example.com        # 100-round report with loss and latency per 
 </ol>
 <p>It's elegant, and it has one fatal dependency: <strong>that ICMP message has to get back.</strong> If a firewall somewhere blocks ICMP, the sender never learns, keeps sending big packets, and they vanish. Small packets (pings, SSH keystrokes, the start of a handshake) get through; big ones (file data, certificates) don't. That's a <strong>PMTUD black hole</strong>, and it's exactly the symptom from the top of this section.</p>
 <h4 id="finding-the-real-mtu">Finding the Real MTU</h4>
-<p><code>ping</code> with DF set and a chosen size tells you what fits. The payload size is the MTU minus 28 (20 IP + 8 ICMP header bytes):</p>
-<pre><code class="language-bash">ping -c 2 -M do -s 1472 example.com     # 1472 + 28 = 1500: does a full packet fit?
-ping -c 2 -M do -s 1392 example.com     # 1420 total: does a VPN-sized one fit?
+<p><code>ping</code> with DF set and a chosen size tells you what fits. Subtract the IP + ICMP header size: <strong>28 bytes</strong> for IPv4 (20 + 8) or <strong>48 bytes</strong> for IPv6 (40 + 8). Pass <code>-4</code> when testing 1472 bytes—otherwise on a dual-stack network <code>ping</code> may pick IPv6, turning 1472 into a 1520-byte packet that fails even on a normal 1500-MTU link:</p>
+<pre><code class="language-bash">ping -4 -c 2 -M do -s 1472 example.com  # IPv4: 1472 + 28 = 1500 (full Ethernet packet)
+ping -6 -c 2 -M do -s 1452 example.com  # IPv6: 1452 + 48 = 1500
+ping -4 -c 2 -M do -s 1392 example.com  # IPv4: 1392 + 28 = 1420 (WireGuard-sized)
 ip link show wg0 | grep -o 'mtu [0-9]*' # An interface's configured MTU
 tracepath -n example.com                # Reports the path MTU hop by hop
 </code></pre>
-<p>If <code>-s 1472</code> says <code>message too long</code> or simply gets no reply while smaller sizes work, the path MTU is below 1500. (On macOS use <code>ping -D -s 1472</code>; on Windows <code>ping -f -l 1472</code>.)</p>
+<p>If <code>-4 -s 1472</code> says <code>message too long</code> or simply gets no reply while smaller sizes work, the path MTU is below 1500. (On macOS use <code>ping -D -s 1472</code> for IPv4; on Windows <code>ping -4 -f -l 1472</code>.)</p>
 <h4 id="fixes">Fixes</h4>
 <ul>
 <li><strong>Allow the ICMP</strong> that PMTUD needs (Section 15). This is the real fix.</li>
@@ -1721,7 +1711,7 @@ tracepath -n example.com                # Reports the path MTU hop by hop
   }</code></li>
 </ul>
 <div class="callout try">
-<p><strong>Try It Yourself (5 mins):</strong> Find your path MTU to a public site by bisection: start at <code>ping -M do -s 1472</code> and drop by 8 until it works. Then run <code>tracepath -n example.com</code> and compare. If you have a VPN, try again with it connected; you'll see the tunnel overhead eat into the size.</p>
+<p><strong>Try It Yourself (5 mins):</strong> Find your IPv4 path MTU to a public site by bisection: start at <code>ping -4 -M do -s 1472</code> (or <code>ping -6 -M do -s 1452</code> for IPv6) and drop by 8 until it works. Then run <code>tracepath -n example.com</code> and compare. If you have a VPN, try again with it connected; you'll see the tunnel overhead eat into the size.</p>
 </div>
 <hr>
 <h2 class="part-header" id="part-4-layer-4-and-up-connections-names-and-the-web">Part 4: Layer 4 and Up: Connections, Names and the Web</h2>
@@ -1949,6 +1939,7 @@ tcp   LISTEN [::]:443                 [::]:*       users:(("nginx",pid=1320,fd=7
   }
 }
 </code></pre>
+<p>Note that DNAT happens <em>before</em> the <code>forward</code> firewall hook: on a default-deny router (like the one in Section 32), you also need a <code>forward</code> rule allowing traffic to the <em>translated</em> destination (<code>iifname "enp1s0" ip daddr 10.10.20.10 tcp dport 443 accept</code>), or the forwarded packets will silently drop.</p>
 <p>Forwarding a port exposes that service to the whole internet, and automated scanners will find it within hours. Forward only what you must, keep it patched, and prefer a VPN (Section 26) or a reverse tunnel (Section 27) for personal access. Also turn off <strong>UPnP</strong> on your router unless you need it: it lets any device on your network open ports for itself.</p>
 <div class="callout note">
 <p><strong class="label">Note</strong></p>
@@ -2079,10 +2070,10 @@ resolvectl flush-caches                 # Clear the local cache
 <h4 id="private-and-encrypted-dns">Private and Encrypted DNS</h4>
 <ul>
 <li><strong>Split-horizon DNS:</strong> internal resolvers return private addresses for internal names (<code>nas.home.arpa → 10.10.20.10</code>). Part 6 sets this up. <code>home.arpa</code> is the special-use domain reserved for home networks (RFC 8375), and safer than inventing <code>.lan</code> or <code>.local</code> (<code>.local</code> belongs to multicast DNS, the protocol behind Apple Bonjour).</li>
-<li><strong>DNS over TLS (DoT, port 853)</strong> and <strong>DNS over HTTPS (DoH)</strong> encrypt queries between you and your resolver, so the coffee-shop network can't read or tamper with them. Browsers and phones support them; so does <code>systemd-resolved</code> (<code>DNSOverTLS=yes</code>).</li>
+<li><strong>DNS over TLS (DoT, port 853)</strong> and <strong>DNS over HTTPS (DoH)</strong> encrypt queries between you and your resolver, so the coffee-shop network can't read or tamper with them. Browsers and phones support them; so does <code>systemd-resolved</code> (<code>DNSOverTLS=yes</code> paired with a DoT upstream like <code>DNS=1.1.1.1#cloudflare-dns.com</code>, or <code>DNSOverTLS=opportunistic</code> if you rely on DHCP resolvers that may not support DoT).</li>
 </ul>
 <div class="callout try">
-<p><strong>Try It Yourself (5 mins):</strong> Run <code>dig +trace www.wikipedia.org</code> and follow the referrals. Then run <code>dig www.wikipedia.org</code> twice and watch the TTL count down between runs: that's caching. Finally, add <code>127.0.0.1 example.com</code> to <code>/etc/hosts</code>, run <code>curl -sI example.com</code>, and see it fail locally (then remove the line). You've just simulated the most common "it works on my machine" DNS bug.</p>
+<p><strong>Try It Yourself (5 mins):</strong> Run <code>dig +trace www.wikipedia.org</code> and follow the referrals. Then run <code>dig www.wikipedia.org</code> twice and watch the TTL count down between runs: that's caching. Finally, add <code>127.0.0.1 example.com</code> to <code>/etc/hosts</code>, run <code>curl -4 -sSI example.com</code> (<code>-4</code> stops dual-stack systems from falling back to IPv6 DNS, and <code>-S</code> shows the error), and see it fail locally (then remove the line). You've just simulated the most common "it works on my machine" DNS bug.</p>
 </div>
 <hr>
 <h3 id="22-http-https-and-tls-at-a-high-level">22. HTTP, HTTPS and TLS at a High Level</h3>
@@ -2337,7 +2328,7 @@ sudo systemctl enable nftables       # Load at boot (Debian/Ubuntu)
 <h4 id="a-working-two-peer-config">A Working Two-Peer Config</h4>
 <p>Generate keys on each machine (never share private keys):</p>
 <pre><code class="language-bash">sudo apt install wireguard
-umask 077; wg genkey | tee privatekey | wg pubkey &gt; publickey
+(umask 077; wg genkey | tee privatekey | wg pubkey &gt; publickey)
 </code></pre>
 <p>On the server (<code>gw1</code>, public address <code>203.0.113.10</code>), <code>/etc/wireguard/wg0.conf</code>:</p>
 <pre><code class="language-ini">[Interface]
@@ -2362,11 +2353,13 @@ Endpoint = 203.0.113.10:51820
 AllowedIPs = 10.10.0.0/16
 PersistentKeepalive = 25
 </code></pre>
-<pre><code class="language-bash">sudo wg-quick up wg0                       # Bring it up (wg-quick also adds routes and DNS)
+<pre><code class="language-bash">sudo chmod 600 /etc/wireguard/wg0.conf     # Protect the embedded PrivateKey
+sudo wg-quick up wg0                       # Bring it up (wg-quick also adds routes and DNS)
 sudo systemctl enable --now wg-quick@wg0   # Or as a service, at boot
 sudo wg show                               # Peers, endpoints, latest handshake, bytes
 </code></pre>
-<p><code>AllowedIPs = 10.10.0.0/16</code> makes this a <strong>split tunnel</strong>: only lab traffic goes through it. Change it to <code>0.0.0.0/0, ::/0</code> for a full tunnel (and the server must then NAT that traffic out). <code>PersistentKeepalive = 25</code> sends a tiny packet every 25 seconds so NAT mappings (Section 19) on the client's side stay open.</p>
+<p><em>(On Ubuntu/Debian clients using <code>DNS =</code>, if <code>wg-quick up</code> fails with <code>resolvconf: command not found</code>, install <code>sudo apt install systemd-resolvconf</code> or <code>openresolv</code>.)</em>
+<code>AllowedIPs = 10.10.0.0/16</code> makes this a <strong>split tunnel</strong>: only lab traffic goes through it. Change it to <code>0.0.0.0/0, ::/0</code> for a full tunnel (and the server must then NAT that traffic out). <code>PersistentKeepalive = 25</code> sends a tiny packet every 25 seconds so NAT mappings (Section 19) on the client's side stay open.</p>
 <p>If there's no handshake: check the server's firewall allows UDP 51820, the endpoint address and port, and that each side has the <em>other's</em> public key. <code>sudo tcpdump -ni any udp port 51820</code> on the server shows whether packets arrive at all.</p>
 <h4 id="mesh-vpns-tailscale-headscale-and-zerotier">Mesh VPNs: Tailscale, Headscale and ZeroTier</h4>
 <p>Hand-editing configs for twenty devices gets old. <strong>Mesh VPNs</strong> automate it:</p>
@@ -2644,9 +2637,10 @@ sudo tcpdump -i enp2s0 -nn -e vlan -c 10   # Tagged frames arriving once devices
 <hr>
 <h3 id="31-dhcp-and-dns-for-every-vlan-with-dnsmasq">31. DHCP and DNS for Every VLAN with dnsmasq</h3>
 <p><strong>The goal:</strong> each VLAN hands out addresses automatically, and every device can resolve <code>nas.home.arpa</code>.</p>
-<p><strong>dnsmasq</strong> is a small DHCP-plus-DNS server. Install it (<code>sudo apt install dnsmasq</code>) and create <code>/etc/dnsmasq.d/office.conf</code>:</p>
-<pre><code class="language-ini"># Listen only on the inside interfaces (also avoids clashing with systemd-resolved)
+<p><strong>dnsmasq</strong> is a small DHCP-plus-DNS server. Install it (<code>sudo apt install dnsmasq</code> — it may warn that port 53 is already in use by <code>systemd-resolved</code> until you add the config below and restart it) and create <code>/etc/dnsmasq.d/office.conf</code>:</p>
+<pre><code class="language-ini"># Listen only on the inside interfaces (explicitly exclude lo so it won't clash with systemd-resolved)
 interface=vlan10,vlan20,vlan30,vlan40,wg0
+except-interface=lo
 bind-dynamic
 # Upstream DNS, and don't forward private or dotless names
 no-resolv
@@ -2654,20 +2648,24 @@ server=1.1.1.1
 server=9.9.9.9
 domain-needed
 bogus-priv
-# Local domain
+# Local domain (skip gw1's /etc/hosts so Ubuntu's 127.0.1.1 entry isn't served to clients)
+no-hosts
 domain=home.arpa
 local=/home.arpa/
-expand-hosts
+# Static DNS records (always resolve, even before a host requests a DHCP lease)
+host-record=gw1.home.arpa,10.10.10.1
+host-record=nas.home.arpa,10.10.20.10
+host-record=ha.home.arpa,10.10.20.11
 # One pool per VLAN (dnsmasq picks the pool by the interface the request arrives on)
 dhcp-range=set:trusted,10.10.10.100,10.10.10.199,12h
 dhcp-range=set:servers,10.10.20.100,10.10.20.149,24h
 dhcp-range=set:iot,10.10.30.100,10.10.30.199,24h
 dhcp-range=set:guest,10.10.40.100,10.10.40.250,2h
-# Reservations: MAC, hostname, address
+# DHCP reservations: MAC, hostname, address
 dhcp-host=52:54:00:aa:bb:10,nas,10.10.20.10
 dhcp-host=52:54:00:aa:bb:11,ha,10.10.20.11
 </code></pre>
-<p>dnsmasq automatically tells each client that the router and DNS server are the <code>gw1</code> address on its own VLAN. Short guest leases recycle addresses quickly.</p>
+<p>dnsmasq automatically tells each client that the router and DNS server are the <code>gw1</code> address on its own VLAN. Using <code>host-record</code> alongside <code>dhcp-host</code> ensures <code>nas.home.arpa</code> and <code>gw1.home.arpa</code> resolve immediately even when a device has no active lease. Short guest leases recycle addresses quickly.</p>
 <pre><code class="language-bash">sudo dnsmasq --test &amp;&amp; sudo systemctl restart dnsmasq
 </code></pre>
 <p><strong>Prove it:</strong></p>
@@ -2704,10 +2702,11 @@ table inet filter {
     type filter hook forward priority filter; policy drop;
     ct state established,related accept
     ct state invalid drop
-    iifname { "vlan10", "wg0" } oifname != "vlan40" accept   # Trusted, VPN: not guest
-    iifname "vlan30" ip daddr 10.10.20.11 tcp dport 1883 accept      # IoT -&gt; automation MQTT only
-    iifname { "vlan20", "vlan30", "vlan40" } oifname $WAN accept     # Everyone else: internet only
-    log prefix "fwd-drop: " limit rate 10/minute drop
+    iifname { "vlan10", "wg0" } oifname { $WAN, "vlan10", "vlan20", "vlan30", "wg0" } accept  # Trusted, VPN: explicit allow (not guest or future VLANs)
+    iifname "vlan30" oifname "vlan20" ip daddr 10.10.20.11 tcp dport 1883 accept              # IoT -&gt; automation MQTT only
+    iifname { "vlan20", "vlan30", "vlan40" } oifname $WAN accept                              # Everyone else: internet only
+    limit rate 10/minute log prefix "fwd-drop: "
+    drop
   }
 }
 
@@ -2968,8 +2967,8 @@ journalctl -u myapp -n 50       # The app's own logs
 </tr>
 <tr>
 <td style="text-align: left;">Path MTU</td>
-<td style="text-align: left;"><code>ping -M do -s 1472 &lt;host&gt;</code> / <code>tracepath</code></td>
-<td style="text-align: left;">1472 + 28 = 1500 (16)</td>
+<td style="text-align: left;"><code>ping -4 -M do -s 1472 &lt;host&gt;</code> / <code>tracepath</code></td>
+<td style="text-align: left;">IPv4: 1472+28=1500; IPv6: <code>-6 -s 1452</code> (16)</td>
 </tr>
 </tbody>
 </table>
