@@ -424,11 +424,11 @@ ARP has no authentication, so a malicious device can send fake replies to put it
 > **Try It Yourself (3 mins):** Using the three-host bridge lab from Section 7, flush `h1`'s cache, watch the ARP exchange, then look at the cache:
 > ```bash
 > sudo ip -n h1 neigh flush all
-> sudo ip netns exec h3 tcpdump -i h3-eth -nn -e arp &
+> sudo ip netns exec h3 tcpdump -i h3-eth -nn -e -c 2 arp &
 > sleep 1
 > sudo ip netns exec h1 ping -c 1 10.99.1.3
+> wait
 > sudo ip -n h1 neigh
-> sudo kill %1
 > ```
 > You'll see the broadcast request (destination `ff:ff:ff:ff:ff:ff`) and the unicast reply.
 
