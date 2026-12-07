@@ -1224,9 +1224,9 @@ The debugging pattern: **compare what your machine gets, what a public resolver 
 
 #### Private and Encrypted DNS
 - **Split-horizon DNS:** internal resolvers return private addresses for internal names (`nas.home.arpa → 10.10.20.10`). Part 6 sets this up. `home.arpa` is the special-use domain reserved for home networks (RFC 8375), and safer than inventing `.lan` or `.local` (`.local` belongs to multicast DNS, the protocol behind Apple Bonjour).
-- **DNS over TLS (DoT, port 853)** and **DNS over HTTPS (DoH)** encrypt queries between you and your resolver, so the coffee-shop network can't read or tamper with them. Browsers and phones support them; so does `systemd-resolved` (`DNSOverTLS=yes`).
+- **DNS over TLS (DoT, port 853)** and **DNS over HTTPS (DoH)** encrypt queries between you and your resolver, so the coffee-shop network can't read or tamper with them. Browsers and phones support them; so does `systemd-resolved` (`DNSOverTLS=yes` paired with a DoT upstream like `DNS=1.1.1.1#cloudflare-dns.com`, or `DNSOverTLS=opportunistic` if you rely on DHCP resolvers that may not support DoT).
 
-> **Try It Yourself (5 mins):** Run `dig +trace www.wikipedia.org` and follow the referrals. Then run `dig www.wikipedia.org` twice and watch the TTL count down between runs: that's caching. Finally, add `127.0.0.1 example.com` to `/etc/hosts`, run `curl -sI example.com`, and see it fail locally (then remove the line). You've just simulated the most common "it works on my machine" DNS bug.
+> **Try It Yourself (5 mins):** Run `dig +trace www.wikipedia.org` and follow the referrals. Then run `dig www.wikipedia.org` twice and watch the TTL count down between runs: that's caching. Finally, add `127.0.0.1 example.com` to `/etc/hosts`, run `curl -4 -sSI example.com` (`-4` stops dual-stack systems from falling back to IPv6 DNS, and `-S` shows the error), and see it fail locally (then remove the line). You've just simulated the most common "it works on my machine" DNS bug.
 
 ---
 
