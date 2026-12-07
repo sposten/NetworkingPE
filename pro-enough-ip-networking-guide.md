@@ -781,9 +781,11 @@ Routing is **one-way**: the reply needs its own route back. "Packets arrive at t
 > sudo ip -n router addr add 10.1.1.1/24  dev r0
 > sudo ip -n router addr add 10.2.2.1/24  dev r1
 > sudo ip -n right  addr add 10.2.2.10/24 dev x0
-> for p in "left l0" "router r0" "router r1" "right x0"; do set -- $p; sudo ip -n $1 link set $2 up; done
+> sudo ip -n left   link set l0 up; sudo ip -n router link set r0 up
+> sudo ip -n router link set r1 up; sudo ip -n right  link set x0 up
 > sudo ip -n left  route add default via 10.1.1.1
 > sudo ip -n right route add default via 10.2.2.1
+> sudo ip netns exec router sysctl -w net.ipv4.ip_forward=0   # Ensure off (new namespaces inherit host's setting, e.g. from Docker)
 > sudo ip netns exec left ping -c 2 10.2.2.10        # Fails: forwarding is off
 > sudo ip netns exec router sysctl -w net.ipv4.ip_forward=1
 > sudo ip netns exec left ping -c 2 10.2.2.10        # Works
