@@ -927,7 +927,7 @@ ping -4 -c 2 -M do -s 1392 example.com  # IPv4: 1392 + 28 = 1420 (WireGuard-size
 ip link show wg0 | grep -o 'mtu [0-9]*' # An interface's configured MTU
 tracepath -n example.com                # Reports the path MTU hop by hop
 ```
-If `-4 -s 1472` says `message too long` or simply gets no reply while smaller sizes work, the path MTU is below 1500. (On macOS use `ping -D -s 1472` for IPv4; on Windows `ping -4 -f -l 1472`.)
+An IPv4 `message too long` error at `-s 1472` indicates a size limit. Silence alone is inconclusive because packets or replies can be filtered or lost. (On macOS use `ping -D -s 1472` for IPv4. On Windows use `ping -4 -f -l 1472`.)
 
 #### Fixes
 - **Allow the ICMP** that PMTUD needs (Section 15). This is the real fix.
@@ -942,7 +942,11 @@ If `-4 -s 1472` says `message too long` or simply gets no reply while smaller si
   }
   ```
 
-> **Try It Yourself (5 mins):** Find your IPv4 path MTU to a public site by bisection: start at `ping -4 -M do -s 1472` (or `ping -6 -M do -s 1452` for IPv6) and drop by 8 until it works. Then run `tracepath -n example.com` and compare. If you have a VPN, try again with it connected; you'll see the tunnel overhead eat into the size.
+> **Try It Yourself (5 mins):** Suppose an IPv4 path passes a 1464-byte ping payload but rejects 1472 bytes as too large. Try bisection on paper. Pick the midpoint, rounding down. If it passes, replace the lower bound. If it is too large, replace the upper bound. Stop when they differ by one byte. Assume payloads through 1469 bytes pass. Which sizes do you test? Add 28 bytes for ordinary IPv4 and ICMP headers to estimate the path MTU.
+>
+> **Check:** 1468 passes, 1470 fails and 1469 passes, giving 1497 bytes. A single eight-byte step would have underestimated the limit.
+>
+> **Then try it live:** bisect the same way against a public site with `ping -4 -M do -s <size>` (or `ping -6 -M do -s <size>` and 48 bytes of headers for IPv6), and compare your answer with `tracepath -n example.com`. If you have a VPN, repeat with it connected and watch the tunnel overhead eat into the size.
 
 ---
 
