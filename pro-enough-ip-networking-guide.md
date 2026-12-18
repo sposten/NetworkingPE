@@ -945,6 +945,8 @@ An IPv4 `message too long` error at `-s 1472` indicates a size limit. Silence al
 > **Try It Yourself (5 mins):** Suppose an IPv4 path passes a 1464-byte ping payload but rejects 1472 bytes as too large. Try bisection on paper. Pick the midpoint, rounding down. If it passes, replace the lower bound. If it is too large, replace the upper bound. Stop when they differ by one byte. Assume payloads through 1469 bytes pass. Which sizes do you test? Add 28 bytes for ordinary IPv4 and ICMP headers to estimate the path MTU.
 >
 > **Check:** 1468 passes, 1470 fails and 1469 passes, giving 1497 bytes. A single eight-byte step would have underestimated the limit.
+>
+> **Then try it live:** bisect the same way against a public site with `ping -4 -M do -s <size>` (or `ping -6 -M do -s <size>` and 48 bytes of headers for IPv6), and compare your answer with `tracepath -n example.com`. If you have a VPN, repeat with it connected and watch the tunnel overhead eat into the size.
 
 ---
 
