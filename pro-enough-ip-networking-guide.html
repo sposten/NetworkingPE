@@ -1696,7 +1696,7 @@ ping -4 -c 2 -M do -s 1392 example.com  # IPv4: 1392 + 28 = 1420 (WireGuard-size
 ip link show wg0 | grep -o 'mtu [0-9]*' # An interface's configured MTU
 tracepath -n example.com                # Reports the path MTU hop by hop
 </code></pre>
-<p>If <code>-4 -s 1472</code> says <code>message too long</code> or simply gets no reply while smaller sizes work, the path MTU is below 1500. (On macOS use <code>ping -D -s 1472</code> for IPv4; on Windows <code>ping -4 -f -l 1472</code>.)</p>
+<p>An IPv4 <code>message too long</code> error at <code>-s 1472</code> indicates a size limit. Silence alone is inconclusive because packets or replies can be filtered or lost. (On macOS use <code>ping -D -s 1472</code> for IPv4. On Windows use <code>ping -4 -f -l 1472</code>.)</p>
 <h4 id="fixes">Fixes</h4>
 <ul>
 <li><strong>Allow the ICMP</strong> that PMTUD needs (Section 15). This is the real fix.</li>
@@ -1711,7 +1711,9 @@ tracepath -n example.com                # Reports the path MTU hop by hop
   }</code></li>
 </ul>
 <div class="callout try">
-<p><strong>Try It Yourself (5 mins):</strong> Find your IPv4 path MTU to a public site by bisection: start at <code>ping -4 -M do -s 1472</code> (or <code>ping -6 -M do -s 1452</code> for IPv6) and drop by 8 until it works. Then run <code>tracepath -n example.com</code> and compare. If you have a VPN, try again with it connected; you'll see the tunnel overhead eat into the size.</p>
+<p><strong>Try It Yourself (5 mins):</strong> Suppose an IPv4 path passes a 1464-byte ping payload but rejects 1472 bytes as too large. Try bisection on paper. Pick the midpoint, rounding down. If it passes, replace the lower bound. If it is too large, replace the upper bound. Stop when they differ by one byte. Assume payloads through 1469 bytes pass. Which sizes do you test? Add 28 bytes for ordinary IPv4 and ICMP headers to estimate the path MTU.</p>
+<p><strong>Check:</strong> 1468 passes, 1470 fails and 1469 passes, giving 1497 bytes. A single eight-byte step would have underestimated the limit.</p>
+<p><strong>Then try it live:</strong> bisect the same way against a public site with <code>ping -4 -M do -s &lt;size&gt;</code> (or <code>ping -6 -M do -s &lt;size&gt;</code> and 48 bytes of headers for IPv6), and compare your answer with <code>tracepath -n example.com</code>. If you have a VPN, repeat with it connected and watch the tunnel overhead eat into the size.</p>
 </div>
 <hr>
 <h2 class="part-header" id="part-4-layer-4-and-up-connections-names-and-the-web">Part 4: Layer 4 and Up: Connections, Names and the Web</h2>
@@ -3408,7 +3410,7 @@ journalctl -u myapp -n 50       # The app's own logs
 <hr>
 <p><em>© 2026 Sam Posten, ProEnough LLC. This guide is free to read, print, share, and adapt under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a> (CC BY-SA 4.0): credit "Sam Posten, ProEnough LLC (proenough.com)" and share any adapted versions under the same license.</em></p>
 <div class="footer-box">
-<p class="license-note">© 2026 Sam Posten, ProEnough LLC. Part of the <strong>Pro Enough</strong> series for young engineers (<a href="https://proenough.com">proenough.com</a>). Licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: share and adapt it with credit, under the same license.</p>
+<p class="license-note">© 2026 Sam Posten, ProEnough LLC. Part of the <strong>Pro Enough</strong> series of free, practical guides (<a href="https://proenough.com">proenough.com</a>). Licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: share and adapt it with credit, under the same license.</p>
 </div>
 </main>
 
